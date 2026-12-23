@@ -5,6 +5,7 @@ from pathlib import Path
 import selectors
 import subprocess
 from threading import Lock
+from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from mcp.server.fastmcp import FastMCP
@@ -95,25 +96,25 @@ def evaluate(key, check, facts):
 
 
 @mcp.tool()
-def search_law(query: str = "", offset: int = 0, limit: int = 20, executable: bool = False) -> dict:
+def search_law(query: str = "", offset: int = 0, limit: int = 20, executable: bool = False) -> dict[str, Any]:
     """Search modeled rules and discover available checks by provision, subject, or rule ID."""
     return search(query, offset, limit, executable)
 
 
 @mcp.tool()
-def get_law_rule(key: str) -> dict:
+def get_law_rule(key: str) -> dict[str, Any]:
     """Retrieve a rule, its statutory quotation, source, and supported inputs."""
     return get_rule(key)
 
 
 @mcp.tool()
-def evaluate_law(key: str, check: str, facts: dict) -> dict:
+def evaluate_law(key: str, check: str, facts: dict) -> dict[str, Any]:
     """Run a registered Lean rule check on supplied facts against the pinned model."""
     return evaluate(key, check, facts)
 
 
 @mcp.tool()
-def list_model_sources(query: str = "", offset: int = 0, limit: int = 50) -> dict:
+def list_model_sources(query: str = "", offset: int = 0, limit: int = 50) -> dict[str, Any]:
     """Browse pinned Lean modules, models, proofs, and semantic evidence."""
     offset = max(0, offset)
     files = [path for path in source_files if query.casefold() in path.casefold()]
