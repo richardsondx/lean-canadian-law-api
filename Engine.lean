@@ -18,7 +18,7 @@ def evalCondition (r : Rule) (field : String) (input : Json) : Except String Jso
 -- GENERATED_CASES
   | _ => .error "Unknown condition"
 
-def variables : Expr → List String
+def variables : CaLaw.Rules.Expr → List String
   | .lit _ => []
   | .var key => [key]
   | .rate _ e => variables e
@@ -40,19 +40,24 @@ def encodeRule (moduleName : String) (r : Rule) : Json :=
     ("condition_checks", toJson ((conditionSpecs r).map fun (id, typ, fields) =>
       Json.mkObj [("id", toJson id), ("case_type", toJson typ), ("required", toJson fields)]))]
 
+def requireSome (value : Option α) (message : String) : Except String α :=
+  match value with
+  | some v => .ok v
+  | none => .error message
+
 def evaluate (input : Json) : Except String Json := do
   let index ← (← input.getObjVal? "index").getNat?
-  let (_, rule) ← (registry[index]?).toExcept "Unknown rule index"
+  let (_, rule) ← requireSome (registry[index]?) "Unknown rule index"
   let check ← (← input.getObjVal? "check").getStr?
   let facts ← input.getObjVal? "facts"
   if check == "formula" then
-    let formula ← rule.formula.toExcept "Rule has no formula"
+    let formula ← requireSome rule.formula "Rule has no formula"
     let env ← (variables formula).eraseDups.mapM fun key => do
       let value ← facts.getObjVal? key
       let num ← (← value.getObjVal? "num").getStr?
       let den ← (← value.getObjVal? "den").getStr?
-      let num ← num.toInt?.toExcept "Invalid numerator"
-      let den ← den.toNat?.toExcept "Invalid denominator"
+      let num ← requireSome num.toInt? "Invalid numerator"
+      let den ← requireSome den.toNat? "Invalid denominator"
       if den == 0 then throw "Denominator must be positive"
       pure (key, (⟨num, den⟩ : Amount))
     let amount := evalExpr env formula
