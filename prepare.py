@@ -89,6 +89,29 @@ def generate(only=None, output='ApiEngine.lean'):
             "(r.personalInjuryBondCond.map (fun (route, cond) => PersonalInjuryBondCond.eval facts route cond)).getD false",
         ),
     })
+    custom = [
+        ("commissionCond", "CcSecretCommissionsRelatedOffences", "CommissionFact",
+         "evalCommission", True),
+        ("trademarkWreckCond", "CcTrademarksWreck", "TrademarkWreckFact",
+         "evalTrademarkWreck", True),
+        ("dischargeCond", "SentencingDischarge", "CaseFacts", "applies", False),
+        ("forgeryCond", "ForgeryDocuments", "Facts", "matchesCase", False),
+    ]
+    for field, module, typ, fn, is_list in custom:
+        namespace = f"CaLaw.Rules.{module}"
+        if f"import {namespace}" not in imports:
+            continue
+        source = (MODEL / f"CaLaw/Rules/{module}.lean").read_text()
+        declaration = re.search(rf"^(?:structure|inductive) {typ} where\n(.*?)(?=^\S|\Z)",
+                                source, re.M | re.S)
+        qualified = f"{namespace}.{typ}"
+        declarations[qualified] = declaration[1]
+        codecs[qualified] = f"deriving instance Lean.FromJson for {qualified}"
+        adapters[field] = (f"List {qualified}" if is_list else qualified,
+                           f"{namespace}.{fn} r facts")
+
+    codec("MailPropertyCase")
+    codec("MailKeyCopyReading")
     wrappers, fields = [], []
     for field, (typ, call) in adapters.items():
         for token in re.findall(r"\w+", typ):
@@ -101,6 +124,13 @@ def generate(only=None, output='ApiEngine.lean'):
         keys = ", ".join(f'"{key}"' for key in required)
         wrappers.append(f'  | "{field}" => {decoder} [{keys}] input (fun (facts : {typ}) => {call})')
         fields.append(f'  (if r.{field}.isSome then [("{field}", "{typ}", [{keys}])] else [])')
+    wrappers.append(
+        '  | "mailPropertyCond" => do\n'
+        '    let reading : MailKeyCopyReading ← fromJson? (← input.getObjVal? "reading")\n'
+        '    let facts : MailPropertyCase ← fromJson? (← input.getObjVal? "case")\n'
+        '    pure (toJson (r.mailPropertyCond.any (MailPropertyCond.eval facts reading)))'
+    )
+    fields.append('  (if r.mailPropertyCond.isSome then [("mailPropertyCond", "MailPropertyCase with MailKeyCopyReading", ["case", "reading"])] else [])')
     prefix = "\n".join(["import Lean", *imports, "open Lean CaLaw.Rules",
                         "set_option maxRecDepth 8192", "set_option maxHeartbeats 0",
                         *codecs.values(), *definitions,
