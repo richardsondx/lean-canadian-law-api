@@ -42,7 +42,7 @@ def public(row):
     return {key: value for key, value in row.items() if key != "_index"}
 
 
-def search(query="", offset=0, limit=20, executable=False):
+def search(query: str = "", offset: int = 0, limit: int = 20, executable: bool = False):
     offset = max(0, offset)
     limit = min(100, max(1, limit))
     terms = query.casefold().split()
