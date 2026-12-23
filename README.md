@@ -38,11 +38,11 @@ exact fractions with integer strings.
 
 ```json
 {
-  "key": "CaLaw.Rules.CanadaWorkersBenefit:CWB-122.7-2-single",
+  "key": "CaLaw.Rules.GstHstCredit:ITA-122.5-1-AI",
   "check": "formula",
   "facts": {
-    "wi": {"num": "8500", "den": "1"},
-    "ani": {"num": "23500", "den": "1"}
+    "inc": {"num": "8500", "den": "1"},
+    "incQR": {"num": "23500", "den": "1"}
   }
 }
 ```
@@ -63,7 +63,10 @@ analysis. `model-revision` pins the formalization commit for reproducibility.
 Executable coverage includes the common typed Rule representations.
 Other Lean artifacts and semantic evidence are discoverable through
 the source index. Custom evaluators outside the common Rule interface
-can be added with additional adapters. The source index covers the
+can be added with additional adapters. Run `uv run python smoke.py` against the local server to check REST and MCP
+against the same tax formula and Criminal Code condition.
+
+The source index covers the
 federal model repository pinned here. Separately maintained provincial
 and municipal repositories need their own registered snapshots.
 
