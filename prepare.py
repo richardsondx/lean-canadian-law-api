@@ -32,13 +32,24 @@ def generate(only=None, output='ApiEngine.lean'):
     declarations = dict(re.findall(
         r"^(?:structure|inductive) (\w+)\s+where\n((?:[^\n]*\n)*?)(?=^\S|\Z)", base, re.M
     ))
-    codecs = {}
+    codecs = {"Ordering": "deriving instance Lean.FromJson for Ordering"}
     def codec(typ):
         if typ in codecs or typ not in declarations:
             return
         for dep in re.findall(r"\b[A-Z]\w*\b", declarations[typ]):
             if dep != typ:
                 codec(dep)
+        for fact_type in re.findall(r": (\w+) → Bool", declarations[typ]):
+            constructors = re.findall(r"\|\s*(\w+)", declarations[fact_type])
+            cases = "\n".join(f'    | .{ctor} => v{index}' for index, ctor in enumerate(constructors))
+            reads = "\n".join(
+                f'    let v{index} ← json.getObjValAs? Bool "{ctor}"'
+                for index, ctor in enumerate(constructors)
+            )
+            codecs[f"{fact_type} → Bool"] = (
+                f"instance : Lean.FromJson ({fact_type} → Bool) where\n"
+                f"  fromJson? json := do\n{reads}\n    pure (fun fact => match fact with\n{cases})"
+            )
         codecs[typ] = f"deriving instance Lean.FromJson for {typ}"
 
     rule_fields = dict(re.findall(r"^  (\w+) : Option (\w+) := none", declarations["Rule"], re.M))
