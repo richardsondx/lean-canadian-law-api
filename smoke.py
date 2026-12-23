@@ -36,15 +36,16 @@ async def main(base):
         criminal_answer = (await http.post("/v1/evaluate", json=criminal_request)).json()
         assert criminal_answer["status"] == "evaluated" and criminal_answer["value"] is True, criminal_answer
 
-    async with streamable_http_client(base + "/mcp", http_client=httpx.AsyncClient(timeout=180)) as (read, write, _):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            tools = await session.list_tools()
-            assert {"search_law", "evaluate_law"} <= {tool.name for tool in tools.tools}
-            response = await session.call_tool("evaluate_law", arguments=request)
-            assert not response.isError and response.structuredContent == arithmetic, response
-            response = await session.call_tool("evaluate_law", arguments=criminal_request)
-            assert not response.isError and response.structuredContent == criminal_answer, response
+    async with httpx.AsyncClient(timeout=180) as client:
+        async with streamable_http_client(base + "/mcp", http_client=client) as (read, write, _):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                tools = await session.list_tools()
+                assert {"search_law", "evaluate_law"} <= {tool.name for tool in tools.tools}
+                response = await session.call_tool("evaluate_law", arguments=request)
+                assert not response.isError and response.structuredContent == arithmetic, response
+                response = await session.call_tool("evaluate_law", arguments=criminal_request)
+                assert not response.isError and response.structuredContent == criminal_answer, response
     print("HTTP and MCP agreed on the Income Tax Act formula and Criminal Code condition.")
 
 
