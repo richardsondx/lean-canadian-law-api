@@ -36,6 +36,17 @@ async def main(base):
         criminal_answer = (await http.post("/v1/evaluate", json=criminal_request)).json()
         assert criminal_answer["status"] == "evaluated" and criminal_answer["value"] is True, criminal_answer
 
+        rebate_request = {
+            "key": "CaLaw.Rules.EtaRebates:ETA-259.2-2",
+            "check": "formula",
+            "facts": {"eligibleTax": {"num": "77", "den": "1"}},
+        }
+        rebate = await http.post("/v1/evaluate", json=rebate_request)
+        rebate.raise_for_status()
+        rebate_answer = rebate.json()
+        assert rebate_answer["status"] == "evaluated", rebate_answer
+        assert rebate_answer["value"] == {"num": "77", "den": "1"}, rebate_answer
+
     async with httpx.AsyncClient(timeout=180) as client:
         async with streamable_http_client(base + "/mcp", http_client=client) as (read, write, _):
             async with ClientSession(read, write) as session:
@@ -46,7 +57,9 @@ async def main(base):
                 assert not response.isError and response.structuredContent == arithmetic, response
                 response = await session.call_tool("evaluate_law", arguments=criminal_request)
                 assert not response.isError and response.structuredContent == criminal_answer, response
-    print("HTTP and MCP agreed on the Income Tax Act formula and Criminal Code condition.")
+                response = await session.call_tool("evaluate_law", arguments=rebate_request)
+                assert not response.isError and response.structuredContent == rebate_answer, response
+    print("HTTP and MCP agreed on Income Tax Act, Criminal Code, and Excise Tax Act checks.")
 
 
 if __name__ == "__main__":
