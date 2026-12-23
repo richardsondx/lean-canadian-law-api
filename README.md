@@ -63,12 +63,16 @@ analysis. `model-revision` pins the formalization commit for reproducibility.
 Executable coverage includes the common typed Rule representations.
 Other Lean artifacts and semantic evidence are discoverable through
 the source index. Custom evaluators outside the common Rule interface
-can be added with additional adapters. Run `uv run python smoke.py` against the local server to check REST and MCP
+can be added with additional adapters.
+
+Run `uv run python smoke.py` against the local server to check REST and MCP
 against the same tax formula and Criminal Code condition.
 
-The source index covers the
-federal model repository pinned here. Separately maintained provincial
+The source index covers the federal model repository pinned here. Separately maintained provincial
 and municipal repositories need their own registered snapshots.
 
 This configuration listens locally. For remote deployment, put the
 service behind your HTTPS and access-control infrastructure.
+
+For browser forms served from other origins, set `LAW_API_FORM_ORIGINS` to
+a comma-separated list of allowed origins.

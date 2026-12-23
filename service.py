@@ -1,6 +1,7 @@
 """HTTP and MCP interfaces backed by the same Lean evaluator."""
 from contextlib import asynccontextmanager
 import json
+import os
 from pathlib import Path
 import selectors
 import subprocess
@@ -8,6 +9,7 @@ from threading import Lock
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, Field
 
@@ -142,6 +144,10 @@ def stop_worker():
 
 
 app = FastAPI(title="Lean Canadian Law API", version="1.0", lifespan=lifespan)
+form_origins = [origin.strip() for origin in os.getenv("LAW_API_FORM_ORIGINS", "").split(",") if origin.strip()]
+if form_origins:
+    app.add_middleware(CORSMiddleware, allow_origins=form_origins,
+                       allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 app.get("/v1/rules")(search)
 app.get("/v1/sources")(list_model_sources)
 
