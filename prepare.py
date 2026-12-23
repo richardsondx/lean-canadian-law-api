@@ -106,6 +106,10 @@ def generate(only=None, output='ApiEngine.lean'):
                                 source, re.M | re.S)
         qualified = f"{namespace}.{typ}"
         declarations[qualified] = declaration[1]
+        extra_types = {"dischargeCond": ["ServicePhase"], "forgeryCond": ["Offence"]}
+        for extra in extra_types.get(field, []):
+            extra_qualified = f"{namespace}.{extra}"
+            codecs[extra_qualified] = f"deriving instance Lean.FromJson for {extra_qualified}"
         codecs[qualified] = f"deriving instance Lean.FromJson for {qualified}"
         adapters[field] = (f"List {qualified}" if is_list else qualified,
                            f"{namespace}.{fn} r facts")
